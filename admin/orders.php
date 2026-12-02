@@ -59,8 +59,6 @@ if (
         try {
 
             if ($newStatus === 'shipped') {
-
-                // Check whether a shipment already exists.
                 $checkShipment = $db->prepare("
                     SELECT id
                     FROM order_shipments
@@ -76,7 +74,6 @@ if (
 
                 if ($existingShipment) {
 
-                    // Reuse the existing shipment.
                     $update = $db->prepare("
                         UPDATE orders
                         SET order_status = 'shipped'

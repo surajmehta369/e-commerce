@@ -125,9 +125,6 @@ vendorHeader('Orders', 'orders');
         <?php foreach ($orders as $order): ?>
 
             <div class="card shadow-sm mb-4">
-
-                <!-- Order Header -->
-
                 <div class="card-header bg-white">
 
                     <div class="row align-items-center">
@@ -470,7 +467,7 @@ vendorHeader('Orders', 'orders');
 
                         <div class="mt-3">
 
-                            
+
                             <div class="mt-3 text-end">
 
                                 <a
