@@ -380,7 +380,7 @@ require_once "components/sidebar.php";
         const initialSort = <?= json_encode($initialSort) ?>;
         const initialLimit = <?= (int) $initialLimit ?>;
 
-        const sortFilter = document.getElementById('sort');
+        const sortFilter = document.getElementById('sortProducts');
         if (sortFilter) {
             sortFilter.value = initialSort;
         }
@@ -674,13 +674,21 @@ require_once "components/sidebar.php";
 
                         <div class="shop-card-body">
 
-                            <h5 class="fw-bold">
+                         <h5 class="fw-bold">
+    ${escapeHtml(product.title)}
+</h5>
 
-                                ${escapeHtml(
-                                    product.title
-                                )}
+<div class="mb-2">
 
-                            </h5>
+    <span class="badge bg-light text-dark border me-1">
+        ${escapeHtml(product.brand_name || 'No Brand')}
+    </span>
+
+    <span class="badge bg-primary">
+        ${escapeHtml(product.category_name || 'Uncategorized')}
+    </span>
+
+</div>
 
 
                             <p class="text-muted">
