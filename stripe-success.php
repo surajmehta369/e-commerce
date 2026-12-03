@@ -170,12 +170,6 @@ try {
                     'product_id' => $productId
                 ]);
             }
-            if ($stockStmt->rowCount() !== 1) {
-                throw new Exception(
-                    "Insufficient stock or invalid item: " .
-                        $item['product_name']
-                );
-            }
         }
         $updateSql = "
             UPDATE orders

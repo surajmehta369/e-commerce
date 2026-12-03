@@ -321,8 +321,6 @@
     history.replaceState({ admin: 1 }, '', location.href);
     initWidgets();
     runReady();
-
-    // Shipment automation trigger
     function startShipmentAutomation(shipmentSaved = false) {
         console.log('Shipment automation function started.');
 
@@ -375,6 +373,5 @@
         setTimeout(triggerAutomation, 10000);
     }
 
-// Temporarily disabled while updating shipment automation.
-// startShipmentAutomation();
+
 })();

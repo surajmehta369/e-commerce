@@ -7,12 +7,6 @@ $vendorId = (int) $_SESSION['user_id'];
 $database = new Database();
 $db = $database->connect();
 
-/*
-|--------------------------------------------------------------------------
-| Validate Order ID
-|--------------------------------------------------------------------------
-*/
-
 $orderId = filter_input(
     INPUT_GET,
     'id',
@@ -43,11 +37,6 @@ if (!$orderId || $orderId <= 0) {
     exit;
 }
 
-/*
-|--------------------------------------------------------------------------
-| Handle Vendor Order Item Actions
-|--------------------------------------------------------------------------
-*/
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
@@ -77,12 +66,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $message = 'Invalid order item.';
     } else {
-
-        /*
-        |--------------------------------------------------------------------------
-        | Verify This Order Item Belongs to Logged-in Vendor
-        |--------------------------------------------------------------------------
-        */
 
         $verifySql = "
             SELECT
@@ -122,13 +105,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $message = 'You are not authorized to update this order item.';
         } else {
-
-            /*
-            |--------------------------------------------------------------------------
-            | Ensure Status Record Exists
-            |--------------------------------------------------------------------------
-            */
-
             $insertStatusSql = "
                 INSERT IGNORE INTO vendor_order_item_statuses (
                     order_item_id,
@@ -158,13 +134,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $newStatus = '';
             $reason = '';
-
-            /*
-            |--------------------------------------------------------------------------
-            | Confirmed -> Processing
-            |--------------------------------------------------------------------------
-            */
-
             if ($action === 'start_processing') {
 
                 if ($currentStatus === 'confirmed') {
@@ -176,13 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     $message = 'This item cannot be moved to processing from its current status.';
                 }
-            }
-
-            /*
-            |--------------------------------------------------------------------------
-            | Processing -> Packed
-            |--------------------------------------------------------------------------
-            */ elseif ($action === 'mark_packed') {
+            } elseif ($action === 'mark_packed') {
 
                 if ($currentStatus === 'processing') {
 
@@ -193,13 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     $message = 'Only processing items can be marked as packed.';
                 }
-            }
-
-            /*
-            |--------------------------------------------------------------------------
-            | Request Cancellation
-            |--------------------------------------------------------------------------
-            */ elseif ($action === 'request_cancellation') {
+            } elseif ($action === 'request_cancellation') {
 
                 $reason = trim(
                     $_POST['cancellation_reason'] ?? ''
@@ -229,31 +186,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $message = 'Invalid action.';
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | Save Status Update
-            |--------------------------------------------------------------------------
-            */
-
             if ($newStatus !== '') {
 
                 if ($newStatus === 'cancellation_requested') {
 
                     $updateSql = "
-                        UPDATE vendor_order_item_statuses
+    UPDATE vendor_order_item_statuses
 
-                        SET
-                            status = :new_status,
-                            cancellation_reason = :reason,
-                            cancellation_requested_at = NOW()
+    SET
+        status = :new_status,
+        status_before_cancellation = :current_status,
+        cancellation_decision = 'pending',
+        cancellation_reason = :reason,
+        cancellation_requested_at = NOW(),
+        cancellation_admin_note = NULL,
+        cancellation_decided_by = NULL,
+        cancellation_decided_at = NULL
 
-                        WHERE
-                            order_item_id = :order_item_id
-                            AND order_id = :order_id
-                            AND vendor_id = :vendor_id
-                            AND status = :current_status
-                    ";
-
+    WHERE
+        order_item_id = :order_item_id
+        AND order_id = :order_id
+        AND vendor_id = :vendor_id
+        AND status = :current_status
+        AND cancellation_decision != 'pending'
+";
                     $updateStmt = $db->prepare($updateSql);
 
                     $updateStmt->execute([
@@ -306,12 +262,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Location: order-details.php?id=' . $orderId);
     exit;
 }
-
-/*
-|--------------------------------------------------------------------------
-| Fetch Only This Vendor's Order Items
-|--------------------------------------------------------------------------
-*/
 
 $sql = "
     SELECT
@@ -367,12 +317,6 @@ $stmt->execute([
 
 $orderItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-/*
-|--------------------------------------------------------------------------
-| Verify Order Ownership
-|--------------------------------------------------------------------------
-*/
-
 if (empty($orderItems)) {
 
     http_response_code(404);
@@ -400,12 +344,6 @@ if (empty($orderItems)) {
     vendorFooter();
     exit;
 }
-
-/*
-|--------------------------------------------------------------------------
-| Prepare Order Information
-|--------------------------------------------------------------------------
-*/
 
 $order = $orderItems[0];
 
@@ -448,9 +386,6 @@ vendorHeader('Order Details', 'orders');
 ?>
 
 <div class="container-fluid py-4">
-
-    <!-- Page Header -->
-
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
 
         <div>
@@ -473,10 +408,6 @@ vendorHeader('Order Details', 'orders');
         </a>
 
     </div>
-
-
-    <!-- Order Information -->
-
     <div class="card shadow-sm mb-4">
 
         <div class="card-header bg-white">
@@ -585,9 +516,6 @@ vendorHeader('Order Details', 'orders');
 
     </div>
 
-
-    <!-- Customer Information -->
-
     <div class="card shadow-sm mb-4">
 
         <div class="card-header bg-white">
@@ -651,9 +579,6 @@ vendorHeader('Order Details', 'orders');
         </div>
 
     </div>
-
-
-    <!-- Vendor Products -->
 
     <div class="card shadow-sm mb-4">
 
@@ -901,10 +826,6 @@ vendorHeader('Order Details', 'orders');
         </div>
 
     </div>
-
-
-    <!-- Shipment Information -->
-
     <div class="alert alert-info">
 
         <h6 class="alert-heading">
