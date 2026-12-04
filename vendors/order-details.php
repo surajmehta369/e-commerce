@@ -284,10 +284,13 @@ $sql = "
         oi.price,
         oi.quantity,
         oi.subtotal,
-
-        COALESCE(vos.status, 'confirmed') AS vendor_status,
-        vos.cancellation_reason,
-        vos.cancellation_requested_at
+COALESCE(vos.status, 'confirmed') AS vendor_status,
+vos.cancellation_reason,
+vos.cancellation_requested_at,
+vos.status_before_cancellation,
+vos.cancellation_decision,
+vos.cancellation_admin_note,
+vos.cancellation_decided_at
 
     FROM orders o
 
@@ -297,9 +300,10 @@ $sql = "
     INNER JOIN products p
         ON p.id = oi.product_id
 
-    LEFT JOIN vendor_order_item_statuses vos
-        ON vos.order_item_id = oi.id
-        AND vos.vendor_id = p.vendor_id
+ LEFT JOIN vendor_order_item_statuses vos
+    ON vos.order_item_id = oi.id
+    AND vos.order_id = oi.order_id
+    AND vos.vendor_id = p.vendor_id
 
     WHERE
         o.id = :order_id
@@ -679,6 +683,114 @@ vendorHeader('Order Details', 'orders');
                                         ); ?>
 
                                     </span>
+
+                                    <?php
+                                    $cancellationDecision = strtolower(
+                                        $item['cancellation_decision'] ?? 'not_requested'
+                                    );
+
+                                    $hasCancellationHistory = !empty($item['cancellation_requested_at']);
+                                    ?>
+
+                                    <?php if ($hasCancellationHistory): ?>
+
+                                        <div class="mt-2">
+
+                                            <?php if ($cancellationDecision === 'pending'): ?>
+
+                                                <div class="alert alert-warning py-2 px-3 mb-2">
+
+                                                    <strong>
+                                                        <i class="bi bi-clock-history"></i>
+                                                        Cancellation Pending
+                                                    </strong>
+
+                                                    <div class="small mt-1">
+                                                        Your cancellation request is waiting for admin approval.
+                                                    </div>
+
+                                                </div>
+
+                                            <?php elseif ($cancellationDecision === 'rejected'): ?>
+
+                                                <div class="alert alert-danger py-2 px-3 mb-2">
+
+                                                    <strong>
+                                                        <i class="bi bi-x-circle"></i>
+                                                        Cancellation Rejected
+                                                    </strong>
+
+                                                    <div class="small mt-1">
+                                                        Your cancellation request was rejected by the admin.
+                                                        You can continue processing this item.
+                                                    </div>
+
+                                                </div>
+
+                                            <?php elseif ($cancellationDecision === 'approved'): ?>
+
+                                                <div class="alert alert-success py-2 px-3 mb-2">
+
+                                                    <strong>
+                                                        <i class="bi bi-check-circle"></i>
+                                                        Cancellation Approved
+                                                    </strong>
+
+                                                    <div class="small mt-1">
+                                                        Your cancellation request has been approved by the admin.
+                                                    </div>
+
+                                                </div>
+
+                                            <?php elseif ($vendorStatus === 'cancellation_requested'): ?>
+
+                                                <div class="alert alert-warning py-2 px-3 mb-2">
+
+                                                    <strong>Cancellation Request Needs Attention</strong>
+
+                                                    <div class="small mt-1">
+                                                        This request has an older record without a valid pending decision.
+                                                        Please contact the admin.
+                                                    </div>
+
+                                                </div>
+
+                                            <?php endif; ?>
+
+                                            <?php if (!empty($item['cancellation_reason'])): ?>
+
+                                                <div class="small mb-1">
+                                                    <strong>Cancellation Reason:</strong>
+
+                                                    <?= vendorEscape($item['cancellation_reason']); ?>
+                                                </div>
+
+                                            <?php endif; ?>
+
+                                            <?php if (!empty($item['cancellation_admin_note'])): ?>
+
+                                                <div class="small mb-1">
+                                                    <strong>Admin Note:</strong>
+
+                                                    <?= vendorEscape($item['cancellation_admin_note']); ?>
+                                                </div>
+
+                                            <?php endif; ?>
+
+                                            <?php if (!empty($item['cancellation_decided_at'])): ?>
+
+                                                <div class="small text-muted">
+                                                    <strong>Decision Date:</strong>
+
+                                                    <?= vendorEscape($item['cancellation_decided_at']); ?>
+                                                </div>
+
+                                            <?php endif; ?>
+
+                                        </div>
+
+                                    <?php endif; ?>
+
 
 
                                     <?php if ($vendorStatus === 'confirmed'): ?>

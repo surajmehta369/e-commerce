@@ -9,11 +9,13 @@ if (empty($_SESSION['orders_csrf_token'])) {
     $_SESSION['orders_csrf_token'] = bin2hex(random_bytes(32));
 }
 
-function orderEscape($value) {
+function orderEscape($value)
+{
     return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
 
-function orderMoney($amount) {
+function orderMoney($amount)
+{
     return '₹' . number_format((float)$amount, 2);
 }
 
@@ -29,7 +31,7 @@ $statusOptions = [
 $paymentOptions = [
     'pending'  => 'Pending',
     'paid'     => 'Paid',
-    'completed'=> 'Completed',
+    'completed' => 'Completed',
     'failed'   => 'Failed',
     'refunded' => 'Refunded'
 ];
@@ -48,12 +50,10 @@ if (
 
         $message = 'Invalid request. Please refresh the page and try again.';
         $messageType = 'danger';
-
     } elseif (!$orderId || !array_key_exists($newStatus, $statusOptions)) {
 
         $message = 'Invalid order or status.';
         $messageType = 'danger';
-
     } else {
 
         try {
@@ -83,11 +83,19 @@ if (
                     $update->execute([
                         ':id' => $orderId
                     ]);
-
                 } else {
 
-                    require_once __DIR__ . "/../courier/packing_functions.php";
+                    $packingFunctionsPath = dirname(__DIR__) . '/admin/courier/packing_functions.php';
 
+                    if (!file_exists($packingFunctionsPath)) {
+                        die('Packing functions file not found: ' . $packingFunctionsPath);
+                    }
+
+                    if (!is_readable($packingFunctionsPath)) {
+                        die('Packing functions file exists but is not readable: ' . $packingFunctionsPath);
+                    }
+
+                    require_once $packingFunctionsPath;
                     $result = assignCourierAndCreateShipment(
                         $db,
                         $orderId,
@@ -98,7 +106,6 @@ if (
                         throw new RuntimeException($result['message']);
                     }
                 }
-
             } else {
 
                 $update = $db->prepare("
@@ -115,7 +122,6 @@ if (
 
             header("Location: orders.php?updated=1");
             exit;
-
         } catch (Throwable $e) {
 
             $message = 'Order update failed: ' . $e->getMessage();
@@ -209,7 +215,8 @@ $deliveredOrders = (int)$db->query(
     "SELECT COUNT(*) FROM orders WHERE order_status = 'delivered'"
 )->fetchColumn();
 
-function orderStatusClass($status) {
+function orderStatusClass($status)
+{
     switch (strtolower((string)$status)) {
         case 'delivered':
             return 'success';
@@ -236,107 +243,156 @@ function orderStatusClass($status) {
 adminHeader('Orders', 'orders');
 ?>
 <style>
-    .page-title { font-weight: 700; font-size: 28px; }
-    .stat-card, .table-card { background: #fff; border: 0; border-radius: 14px; box-shadow: 0 3px 15px rgba(15,23,42,.05); }
-    .stat-card { padding: 22px; height: 100%; }
-    .stat-label { color: #6b7280; font-size: 14px; margin-bottom: 10px; }
-    .stat-number { font-size: 27px; font-weight: 700; }
-    .table-card { padding: 22px; }
-    .table th { color: #64748b; font-size: 12px; text-transform: uppercase; white-space: nowrap; background: #f8fafc; }
-    .table td { vertical-align: middle; font-size: 14px; }
-    .badge { font-weight: 600; padding: 7px 9px; }
-    .customer-name { font-weight: 600; color: #111827; }
-    .small-muted { color: #6b7280; font-size: 12px; }
+    .page-title {
+        font-weight: 700;
+        font-size: 28px;
+    }
+
+    .stat-card,
+    .table-card {
+        background: #fff;
+        border: 0;
+        border-radius: 14px;
+        box-shadow: 0 3px 15px rgba(15, 23, 42, .05);
+    }
+
+    .stat-card {
+        padding: 22px;
+        height: 100%;
+    }
+
+    .stat-label {
+        color: #6b7280;
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+
+    .stat-number {
+        font-size: 27px;
+        font-weight: 700;
+    }
+
+    .table-card {
+        padding: 22px;
+    }
+
+    .table th {
+        color: #64748b;
+        font-size: 12px;
+        text-transform: uppercase;
+        white-space: nowrap;
+        background: #f8fafc;
+    }
+
+    .table td {
+        vertical-align: middle;
+        font-size: 14px;
+    }
+
+    .badge {
+        font-weight: 600;
+        padding: 7px 9px;
+    }
+
+    .customer-name {
+        font-weight: 600;
+        color: #111827;
+    }
+
+    .small-muted {
+        color: #6b7280;
+        font-size: 12px;
+    }
 </style>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <div>
-            <h1 class="page-title mb-1">Orders</h1>
-            <p class="text-secondary mb-0">Manage customer orders and their status.</p>
-        </div>
-        <div class="text-secondary small">
-            Total orders: <strong><?= $totalOrders ?></strong>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1">Orders</h1>
+        <p class="text-secondary mb-0">Manage customer orders and their status.</p>
+    </div>
+    <div class="text-secondary small">
+        Total orders: <strong><?= $totalOrders ?></strong>
+    </div>
+</div>
+
+<?php if ($message !== ''): ?>
+    <div class="alert alert-<?= orderEscape($messageType) ?> alert-dismissible fade show">
+        <?= orderEscape($message) ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+<?php endif; ?>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-label">Total Orders</div>
+            <div class="stat-number"><?= $totalOrders ?></div>
         </div>
     </div>
-
-    <?php if ($message !== ''): ?>
-        <div class="alert alert-<?= orderEscape($messageType) ?> alert-dismissible fade show">
-            <?= orderEscape($message) ?>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    <?php endif; ?>
-
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-xl-3">
-            <div class="stat-card">
-                <div class="stat-label">Total Orders</div>
-                <div class="stat-number"><?= $totalOrders ?></div>
-            </div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="stat-card">
-                <div class="stat-label">Pending Orders</div>
-                <div class="stat-number"><?= $pendingOrders ?></div>
-            </div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="stat-card">
-                <div class="stat-label">Processing Orders</div>
-                <div class="stat-number"><?= $processingOrders ?></div>
-            </div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="stat-card">
-                <div class="stat-label">Delivered Orders</div>
-                <div class="stat-number"><?= $deliveredOrders ?></div>
-            </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-label">Pending Orders</div>
+            <div class="stat-number"><?= $pendingOrders ?></div>
         </div>
     </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-label">Processing Orders</div>
+            <div class="stat-number"><?= $processingOrders ?></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-label">Delivered Orders</div>
+            <div class="stat-number"><?= $deliveredOrders ?></div>
+        </div>
+    </div>
+</div>
 
-    <div class="table-card">
-        <form method="GET" class="row g-2 mb-4">
-            <div class="col-12 col-lg-4">
-                <input type="text" name="search" class="form-control"
-                       placeholder="Search order number, customer, email, phone..."
-                       value="<?= orderEscape($search) ?>">
-            </div>
+<div class="table-card">
+    <form method="GET" class="row g-2 mb-4">
+        <div class="col-12 col-lg-4">
+            <input type="text" name="search" class="form-control"
+                placeholder="Search order number, customer, email, phone..."
+                value="<?= orderEscape($search) ?>">
+        </div>
 
-            <div class="col-12 col-md-5 col-lg-3">
-                <select name="order_status" class="form-select">
-                    <option value="">All order statuses</option>
-                    <?php foreach ($statusOptions as $value => $label): ?>
-                        <option value="<?= orderEscape($value) ?>"
-                            <?= $orderStatus === $value ? 'selected' : '' ?>>
-                            <?= orderEscape($label) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
+        <div class="col-12 col-md-5 col-lg-3">
+            <select name="order_status" class="form-select">
+                <option value="">All order statuses</option>
+                <?php foreach ($statusOptions as $value => $label): ?>
+                    <option value="<?= orderEscape($value) ?>"
+                        <?= $orderStatus === $value ? 'selected' : '' ?>>
+                        <?= orderEscape($label) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
 
-            <div class="col-12 col-md-5 col-lg-3">
-                <select name="payment_status" class="form-select">
-                    <option value="">All payment statuses</option>
-                    <?php foreach ($paymentOptions as $value => $label): ?>
-                        <option value="<?= orderEscape($value) ?>"
-                            <?= $paymentStatus === $value ? 'selected' : '' ?>>
-                            <?= orderEscape($label) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
+        <div class="col-12 col-md-5 col-lg-3">
+            <select name="payment_status" class="form-select">
+                <option value="">All payment statuses</option>
+                <?php foreach ($paymentOptions as $value => $label): ?>
+                    <option value="<?= orderEscape($value) ?>"
+                        <?= $paymentStatus === $value ? 'selected' : '' ?>>
+                        <?= orderEscape($label) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
 
-            <div class="col-6 col-md-2 col-lg-1 d-grid">
-                <button class="btn btn-dark" type="submit">Search</button>
-            </div>
+        <div class="col-6 col-md-2 col-lg-1 d-grid">
+            <button class="btn btn-dark" type="submit">Search</button>
+        </div>
 
-            <div class="col-6 col-lg-1 d-grid">
-                <a href="orders.php" class="btn btn-outline-secondary">Reset</a>
-            </div>
-        </form>
+        <div class="col-6 col-lg-1 d-grid">
+            <a href="orders.php" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
 
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
                 <tr>
                     <th>S.No.</th>
                     <th>Order No.</th>
@@ -349,8 +405,8 @@ adminHeader('Orders', 'orders');
                     <th>Update Status</th>
                     <th>Action</th>
                 </tr>
-                </thead>
-                <tbody>
+            </thead>
+            <tbody>
                 <?php if ($orders): ?>
                     <?php foreach ($orders as $index => $order): ?>
                         <tr>
@@ -396,13 +452,13 @@ adminHeader('Orders', 'orders');
                             <td>
                                 <form method="POST" class="d-flex gap-1">
                                     <input type="hidden" name="csrf_token"
-                                           value="<?= orderEscape($_SESSION['orders_csrf_token']) ?>">
+                                        value="<?= orderEscape($_SESSION['orders_csrf_token']) ?>">
                                     <input type="hidden" name="order_id"
-                                           value="<?= (int)$order['id'] ?>">
+                                        value="<?= (int)$order['id'] ?>">
 
                                     <select name="order_status"
-                                            class="form-select form-select-sm"
-                                            aria-label="Order status">
+                                        class="form-select form-select-sm"
+                                        aria-label="Order status">
                                         <?php foreach ($statusOptions as $value => $label): ?>
                                             <option value="<?= orderEscape($value) ?>"
                                                 <?= $order['order_status'] === $value ? 'selected' : '' ?>>
@@ -412,13 +468,13 @@ adminHeader('Orders', 'orders');
                                     </select>
 
                                     <button type="submit" name="update_order_status"
-                                            class="btn btn-sm btn-dark">Save</button>
+                                        class="btn btn-sm btn-dark">Save</button>
                                 </form>
                             </td>
 
                             <td>
                                 <a href="order-details.php?id=<?= (int)$order['id'] ?>"
-                                   class="btn btn-sm btn-outline-primary">View</a>
+                                    class="btn btn-sm btn-outline-primary">View</a>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -429,9 +485,9 @@ adminHeader('Orders', 'orders');
                         </td>
                     </tr>
                 <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
+            </tbody>
+        </table>
     </div>
+</div>
 
 <?php adminFooter();

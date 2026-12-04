@@ -91,8 +91,8 @@
         ]
     ];
 
-    
-$productsStmt = $db->prepare("
+
+    $productsStmt = $db->prepare("
     SELECT
         id,
         sku,
@@ -113,10 +113,10 @@ $productsStmt = $db->prepare("
     LIMIT 12
 ");
 
-$productsStmt->execute();
-$products = $productsStmt->fetchAll(PDO::FETCH_ASSOC);
+    $productsStmt->execute();
+    $products = $productsStmt->fetchAll(PDO::FETCH_ASSOC);
 
-$recommendationStmt = $db->prepare("
+    $recommendationStmt = $db->prepare("
     SELECT
         id,
         title,
@@ -133,11 +133,11 @@ $recommendationStmt = $db->prepare("
     LIMIT 4
 ");
 
-$recommendationStmt->execute();
-$recommendationProducts = $recommendationStmt->fetchAll(PDO::FETCH_ASSOC);
+    $recommendationStmt->execute();
+    $recommendationProducts = $recommendationStmt->fetchAll(PDO::FETCH_ASSOC);
 
-    
-$smartphoneStmt = $db->prepare("
+
+    $smartphoneStmt = $db->prepare("
     SELECT
         id,
         title,
@@ -154,11 +154,11 @@ $smartphoneStmt = $db->prepare("
     LIMIT 4
 ");
 
-$smartphoneStmt->execute();
-$smartphoneProducts = $smartphoneStmt->fetchAll(PDO::FETCH_ASSOC);
+    $smartphoneStmt->execute();
+    $smartphoneProducts = $smartphoneStmt->fetchAll(PDO::FETCH_ASSOC);
 
-   
-$dealsStmt = $db->prepare("
+
+    $dealsStmt = $db->prepare("
     SELECT
         id,
         title,
@@ -174,12 +174,12 @@ $dealsStmt = $db->prepare("
     LIMIT 4
 ");
 
-$dealsStmt->execute();
-$dealProducts = $dealsStmt->fetchAll(PDO::FETCH_ASSOC);
+    $dealsStmt->execute();
+    $dealProducts = $dealsStmt->fetchAll(PDO::FETCH_ASSOC);
 
 
 
-$todayDealsStmt = $db->prepare("
+    $todayDealsStmt = $db->prepare("
     SELECT
         id,
         title,
@@ -195,8 +195,8 @@ $todayDealsStmt = $db->prepare("
     LIMIT 12
 ");
 
-$todayDealsStmt->execute();
-$todayDeals = $todayDealsStmt->fetchAll(PDO::FETCH_ASSOC);
+    $todayDealsStmt->execute();
+    $todayDeals = $todayDealsStmt->fetchAll(PDO::FETCH_ASSOC);
 
     $allHomeProducts = array_merge(
         $products,
@@ -538,9 +538,14 @@ $todayDeals = $todayDealsStmt->fetchAll(PDO::FETCH_ASSOC);
                                                     type="button"
                                                     class="shop-btn add-to-cart"
                                                     data-id="<?= (int)$product['id']; ?>"
-                                                    data-title="<?= htmlspecialchars($product['title'], ENT_QUOTES, 'UTF-8'); ?>"
+                                                    data-title="<?= htmlspecialchars($product['title'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
                                                     data-price="<?= htmlspecialchars((string)$product['price'], ENT_QUOTES, 'UTF-8'); ?>"
-                                                    data-image="<?= htmlspecialchars($product['image'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
+                                                    data-image="<?= htmlspecialchars($product['image'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                                                    data-stock="<?= (int)$product['stock']; ?>"
+                                                    data-variant-id=""
+                                                    data-variant-title=""
+                                                    data-variant-options="{}"
+                                                    data-sku="<?= htmlspecialchars($product['sku'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
 
                                                     <i class="fa-solid fa-cart-plus"></i>
                                                     Add to Cart
@@ -972,9 +977,14 @@ $todayDeals = $todayDealsStmt->fetchAll(PDO::FETCH_ASSOC);
                                                                 type="button"
                                                                 class="shop-btn add-to-cart mt-2"
                                                                 data-id="<?= (int)$product['id']; ?>"
-                                                                data-title="<?= htmlspecialchars($product['title'], ENT_QUOTES, 'UTF-8'); ?>"
+                                                                data-title="<?= htmlspecialchars($product['title'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
                                                                 data-price="<?= htmlspecialchars((string)$product['price'], ENT_QUOTES, 'UTF-8'); ?>"
-                                                                data-image="<?= htmlspecialchars($product['image'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
+                                                                data-image="<?= htmlspecialchars($product['image'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                                                                data-stock="<?= (int)$product['stock']; ?>"
+                                                                data-variant-id=""
+                                                                data-variant-title=""
+                                                                data-variant-options="{}"
+                                                                data-sku="<?= htmlspecialchars($product['sku'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
 
                                                                 <i class="fa-solid fa-cart-plus"></i>
                                                                 Add to Cart

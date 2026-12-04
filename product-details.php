@@ -654,6 +654,48 @@ include "components/sidebar.php";
             height: 280px;
         }
     }
+
+    /* Customer Reviews - Professional Layout */
+
+    .reviews-section {
+        max-width: 1100px;
+        margin-left: auto;
+        margin-right: auto;
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+
+    .reviews-card {
+        border: 1px solid #e9ecef !important;
+        border-radius: 18px;
+        padding: 32px;
+        background: #fff;
+    }
+
+    .reviews-form {
+        max-width: 800px;
+    }
+
+    .reviews-feedback {
+        max-width: 900px;
+    }
+
+    .review-summary-card {
+        background: #fafbfc;
+        border: 1px solid #e9ecef;
+        border-radius: 14px;
+    }
+
+    @media (max-width: 767px) {
+        .reviews-card {
+            padding: 18px !important;
+        }
+
+        .reviews-section {
+            padding-left: 12px;
+            padding-right: 12px;
+        }
+    }
 </style>
 
 <main class="container-fluid" style="margin-top:100px;">
@@ -862,7 +904,9 @@ include "components/sidebar.php";
                         : 0;
                     ?>
 
+
                     <div class="mb-3">
+
                         <div class="d-flex align-items-center flex-wrap gap-2">
 
                             <span id="productPrice" class="fs-2 fw-bold text-primary">
@@ -884,16 +928,24 @@ include "components/sidebar.php";
                             </span>
 
                         </div>
+
+                        <div class="mt-2">
+
+                            <p class="text-success fw-semibold small mb-1">
+                                <i class="fa-solid fa-circle-check me-1"></i>
+                                Inclusive of all taxes
+                            </p>
+
+                            <small class="text-muted">
+                                Final price. No hidden taxes.
+                            </small>
+                        </div>
                     </div>
 
-
                     <div class="mb-4">
-
                         <strong id="productStock" class="<?= $stockClass; ?>">
-
                             <i
                                 class="fa-solid fa-circle-check me-1"></i>
-
                             <?= htmlspecialchars($stockText); ?>
 
                         </strong>
@@ -964,8 +1016,8 @@ include "components/sidebar.php";
         </div>
 
     </div>
-    <section class="container-fluid my-5" id="reviews">
-        <div class="card border-0 shadow-sm rounded-4 p-4 p-lg-5">
+    <section class="reviews-section my-5" id="reviews">
+        <div class="card reviews-card shadow-sm">
             <h2 class="fw-bold mb-4">Customer Reviews</h2>
 
             <?php if ($reviewNotice): ?>
@@ -976,7 +1028,7 @@ include "components/sidebar.php";
 
             <div class="row g-4 mb-5">
                 <div class="col-md-4">
-                    <div class="border rounded-4 p-4 h-100 text-center">
+                    <div class="review-summary-card p-4 h-100 text-center">
                         <div class="display-4 fw-bold">
                             <?= number_format($averageRating, 1); ?>
                         </div>
@@ -995,7 +1047,7 @@ include "components/sidebar.php";
                 </div>
 
                 <div class="col-md-8">
-                    <div class="border rounded-4 p-4 h-100">
+                    <div class="review-summary-card p-4 h-100">
                         <?php for ($star = 5; $star >= 1; $star--): ?>
                             <?php
                             $starCount = $ratingDistribution[$star];
@@ -1027,7 +1079,7 @@ include "components/sidebar.php";
                 </div>
             </div>
 
-            <div class="border rounded-4 p-4 mb-5">
+            <div class="border rounded-4 p-4 mb-5 reviews-form">
                 <h4 class="fw-bold mb-3">
                     <?= $existingCustomerReview ? 'Edit Your Review' : 'Write a Review'; ?>
                 </h4>
@@ -1108,8 +1160,8 @@ include "components/sidebar.php";
                     </form>
                 <?php endif; ?>
             </div>
-
-            <div>
+                                    
+            <div class="reviews-feedback">
                 <h4 class="fw-bold mb-4">Customer Feedback</h4>
 
                 <?php if (empty($productReviews)): ?>

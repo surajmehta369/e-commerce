@@ -117,7 +117,7 @@
             if (old.src) {
                 if (loadedScripts.has(old.src)) { old.remove(); return; }
                 loadedScripts.add(old.src);
-                s.async = false; // keep order
+                s.async = false; 
                 waits.push(new Promise(function (res) { s.onload = s.onerror = res; }));
             } else {
                 s.textContent = old.textContent;
